@@ -14,6 +14,9 @@ int main()
 #include <string.h>
 #include <stdlib.h>
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
 #include "Car.h"
 
 #define CLEAR_SCREEN "\033[H\033[2J"
@@ -44,17 +47,7 @@ QuestionType previousStep(QuestionType step)
 
 void delay(int ms)
 {
-    volatile int sum = 0;
-    for (int i = 0; i < 1000; i++)
-    {
-        for (int j = 0; j < 1000; j++)
-        {
-            for (int t = 0; t < ms; t++)
-            {
-                sum++;
-            }
-        }
-    }
+    Sleep(ms);
 }
 
 // step(QuestionType)별로 출력할 프롬프트/메뉴 문구 테이블.
