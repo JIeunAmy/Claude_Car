@@ -32,8 +32,14 @@ SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
   (`for line in kPrompts[step].lines: printf("%s", line)`) with no per-step branching. Adding a new `QuestionType`
   only requires adding a new prompt array and a new `kPrompts[]` entry in the same position as the enum value.
 - The loop then reads a line via `fgets`, strips the newline, and parses it as an integer with `strtol`.
-- Answers are validated per-step (valid ranges differ per question) and stored into a global `int stack[10]`
-  array indexed by the `QuestionType` enum value.
+- Answers are validated per-step through a `kValidationRules[]` table indexed by `QuestionType`, instead of an
+  if-else chain: each entry is a `ValidationRule { int min; int max; const char* errorMessage; }`. A single
+  `validateAnswer(step, answer)` helper looks up the rule for the current step, checks `answer` is within
+  `[min, max]`, and on failure prints the step's error message, delays 800ms, and returns `true` so the caller can
+  `continue` the loop. Adding a new `QuestionType` only requires adding a new `kValidationRules[]` entry in the
+  same position as the enum value. (Note: the `Engine_Q` entry's message text says "1 ~ 4" but its actual range is
+  `0`–`4`; this is a preexisting message/range mismatch preserved as-is from before this refactor.)
+- Validated answers are stored into a global `int stack[10]` array indexed by the `QuestionType` enum value.
 - Answering `0` navigates back a step (or restarts from `Run_Test` back to `CarType_Q`); typing `exit` quits the
   loop entirely.
 - Once all four choices are made, `Run_Test` offers `RUN` (calls `runProducedCar()`) or `Test` (calls

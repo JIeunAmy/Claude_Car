@@ -103,6 +103,39 @@ static const PromptTable kPrompts[] = {
 
 #undef PROMPT_TABLE_ENTRY
 
+// step(QuestionType)별 입력 검증 범위(min/max)와 실패 시 출력할 에러 메시지를 담는 테이블.
+// 배열의 인덱스는 QuestionType 값(CarType_Q, Engine_Q, brakeSystem_Q,
+// SteeringSystem_Q, Run_Test)과 반드시 순서가 일치해야 한다.
+struct ValidationRule
+{
+    int min;
+    int max;
+    const char* errorMessage;
+};
+
+// QuestionType(CarType_Q = 0, Engine_Q, brakeSystem_Q, SteeringSystem_Q, Run_Test) 순서와 동일해야 한다.
+static const ValidationRule kValidationRules[] = {
+    { 1, 3, "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능\n" },
+    { 0, 4, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능\n" },
+    { 0, 3, "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능\n" },
+    { 0, 2, "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능\n" },
+    { 0, 2, "ERROR :: Run 또는 Test 중 하나를 선택 필요\n" },
+};
+
+// 현재 step에 해당하는 검증 규칙으로 answer의 범위를 확인한다.
+// 범위를 벗어나면 에러 메시지를 출력하고 delay 후 true(재입력 필요)를 반환한다.
+bool validateAnswer(int step, int answer)
+{
+    const ValidationRule& rule = kValidationRules[step];
+    if (!(answer >= rule.min && answer <= rule.max))
+    {
+        printf("%s", rule.errorMessage);
+        delay(800);
+        return true;
+    }
+    return false;
+}
+
 int main()
 {
     char buf[100];
@@ -145,38 +178,8 @@ int main()
             continue;
         }
 
-        if (step == CarType_Q && !(answer >= 1 && answer <= 3))
+        if (validateAnswer(step, answer))
         {
-            printf("ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == Engine_Q && !(answer >= 0 && answer <= 4))
-        {
-            printf("ERROR :: 엔진은 1 ~ 4 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == brakeSystem_Q && !(answer >= 0 && answer <= 3))
-        {
-            printf("ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == SteeringSystem_Q && !(answer >= 0 && answer <= 2))
-        {
-            printf("ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == Run_Test && !(answer >= 0 && answer <= 2))
-        {
-            printf("ERROR :: Run 또는 Test 중 하나를 선택 필요\n");
-            delay(800);
             continue;
         }
 
