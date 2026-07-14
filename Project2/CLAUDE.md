@@ -29,45 +29,39 @@ is missing:
 nuget restore Project2.sln
 ```
 
-## Architecture: single file, dual entry point via `_DEBUG`
+## Code architecture
 
-`assemble.cpp` contains **two entirely separate `main()` implementations** selected at compile time by `#ifdef _DEBUG`:
+See `docs/CodeArchitecture.md` for the `_DEBUG` dual-entry-point structure, the `Car.h`/`Car.cpp` business logic
+split, the CLI state machine, and the part-compatibility rules. **`RULES.md` requires that file to be updated
+whenever a refactor changes this structure** — read it before and after refactoring `Car.h`/`Car.cpp`/`assemble.cpp`.
 
-- **Debug build** (`_DEBUG` defined): compiles a minimal GoogleMock/GoogleTest runner (`testing::InitGoogleMock()`
-  + `RUN_ALL_TESTS()`). No test cases are defined in this file currently — tests would need to be added elsewhere
-  in the project for this path to do anything.
-- **Release build** (`_DEBUG` not defined): compiles the actual interactive car-assembly CLI program.
+## Testing
 
-Because of this split, **the interactive program only runs in Release builds**; running the Debug build just
-invokes the (currently empty) gmock test runner.
+`CarTest.cpp` holds gtest/gmock cases exercising `Car.h`/`Car.cpp` directly (no console I/O involved), following
+the plan in `docs/UnitTest.md` and the source-of-truth spec in `docs/requirement.md`. Tests reset the global
+`stack` per case (`ResetStack()`) and capture stdout via `testing::internal::CaptureStdout()`/`GetCapturedStdout()`
+with `testing::HasSubstr(...)` assertions, matching the existing style in the file.
 
-### CLI program structure (Release path)
+Run tests by building `Debug|x64` and executing the resulting exe — see Build system above; the Debug `main()`
+runs `RUN_ALL_TESTS()` and prints gtest's `[ RUN ]`/`[ OK ]`/`PASSED` output to the console.
 
-The program is a single state machine driven by an `enum QuestionType` (`CarType_Q → Engine_Q → brakeSystem_Q →
-SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
+**Encoding gotcha**: files containing Korean string literals (`assemble.cpp`, `Car.cpp`, `Car.h`, `CarTest.cpp`)
+must be saved as UTF-8 **with BOM**. Without a BOM, MSVC misinterprets the file as codepage 949 and can fail with
+`C2001`/`C1057` errors on multi-byte sequences that happen to look like escape characters. If a build fails this
+way after editing one of these files, re-save it with a UTF-8 BOM.
 
-- Each step prints a prompt (in Korean) and reads a line via `fgets`, strips the newline, and parses it as an
-  integer with `strtol`.
-- Answers are validated per-step (valid ranges differ per question) and stored into a global `int stack[10]`
-  array indexed by the `QuestionType` enum value.
-- Answering `0` navigates back a step (or restarts from `Run_Test` back to `CarType_Q`); typing `exit` quits the
-  loop entirely.
-- Once all four choices are made, `Run_Test` offers `RUN` (calls `runProducedCar()`) or `Test` (calls
-  `testProducedCar()`).
+## Subagents (`.claude/agents/`)
 
-### Compatibility rules (business logic)
+This repo defines three subagents for coordinating refactor/test work:
 
-Both `isValidCheck()`/`runProducedCar()` and `testProducedCar()` independently re-implement the same set of
-incompatible part combinations (duplicated logic — if you change one, check the other):
-
-- Sedan + Continental brakes → invalid
-- SUV + Toyota engine → invalid
-- Truck + WIA engine → invalid
-- Truck + Mando brakes → invalid
-- Bosch brakes + non-Bosch steering → invalid
-
-`runProducedCar()` additionally treats engine choice `4` ("고장난 엔진" / broken engine) as a special case that
-prevents the car from moving even when the combination is otherwise "valid".
+- **`orchestrator`**: delegates to `refactoring-agent` and `unittest-agent`, decides ordering, and verifies the
+  result by building and running the test suite itself. Use it for multi-step requests that span both refactoring
+  and test changes.
+- **`refactoring-agent`**: restructures `Car.h`/`Car.cpp`/`assemble.cpp` (e.g. reducing reliance on the global
+  `stack` array, cleaning up magic numbers, improving extensibility) without changing behavior. Does not write
+  tests itself.
+- **`unittest-agent`**: writes/maintains gtest cases in `CarTest.cpp` against `docs/requirement.md` and
+  `docs/UnitTest.md`, and updates test call sites when `refactoring-agent` changes function signatures.
 
 ## Notes for making changes
 
@@ -76,3 +70,5 @@ prevents the car from moving even when the combination is otherwise "valid".
   ensure the array stays large enough.
 - Input validation ranges (e.g. `answer >= 1 && answer <= 3`) are duplicated per step in the `main` loop — new
   question types need their own range check added in the same style.
+- If you add/remove `.cpp`/`.h` files, register them in both `Project2.vcxproj` (`ClCompile`/`ClInclude`) and
+  `Project2.vcxproj.filters` — MSBuild won't pick them up otherwise.
