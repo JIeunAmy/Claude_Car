@@ -22,7 +22,9 @@ both the Debug (test) and Release (CLI) `main()` in `assemble.cpp` can use it vi
 ### CLI program structure (Release path)
 
 The program is a single state machine driven by an `enum QuestionType` (`CarType_Q → Engine_Q → brakeSystem_Q →
-SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
+SteeringSystem_Q → Run_Test`) and a `QuestionType step` variable in `main`'s loop (previously typed as plain
+`int`; now type-safe, with `step = static_cast<QuestionType>(step - 1)` used for the "go back one step" case since
+`QuestionType` is an unscoped enum and arithmetic on it yields an `int`):
 
 - Each step's prompt/menu text (in Korean) is looked up from a `kPrompts[]` table indexed by `QuestionType`
   instead of an if-else chain: each entry is a `PromptTable { const char* const* lines; size_t count; }` pointing
@@ -45,7 +47,7 @@ SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
 - The four steps `CarType_Q → Engine_Q → brakeSystem_Q → SteeringSystem_Q` all follow the same pattern (call the
   step's `select*` function with `answer`, `delay(800)`, advance `step`), so instead of an if-else chain they are
   driven by a `kTransitions[]` table indexed by `QuestionType`: each entry is a `TransitionRule { SelectFn select;
-  int nextStep; }` (`SelectFn` = `void(*)(int)`) pointing at `selectCarType`/`selectEngine`/`selectbrakeSystem`/
+  QuestionType nextStep; }` (`SelectFn` = `void(*)(int)`) pointing at `selectCarType`/`selectEngine`/`selectbrakeSystem`/
   `selectSteeringSystem` and the next step. The single `if (step >= CarType_Q && step <= SteeringSystem_Q)` branch
   looks up `kTransitions[step]`, calls `rule.select(answer)`, delays, and sets `step = rule.nextStep`. Adding a new
   `QuestionType` in this range only requires adding a new `kTransitions[]` entry in the same position as the enum

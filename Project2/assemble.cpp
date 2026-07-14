@@ -140,7 +140,7 @@ typedef void (*SelectFn)(int);
 struct TransitionRule
 {
     SelectFn select;
-    int nextStep;
+    QuestionType nextStep;
 };
 
 // QuestionType(CarType_Q = 0, Engine_Q, brakeSystem_Q, SteeringSystem_Q) 순서와 동일해야 한다.
@@ -168,7 +168,7 @@ bool validateAnswer(int step, int answer)
 int main()
 {
     char buf[INPUT_BUF_SIZE];
-    int step = CarType_Q;
+    QuestionType step = CarType_Q;
 
     while (1)
     {
@@ -222,7 +222,7 @@ int main()
         // 이전으로 돌아가기
         if (answer == 0 && step >= 1)
         {
-            step -= 1;
+            step = static_cast<QuestionType>(step - 1);
             continue;
         }
 
