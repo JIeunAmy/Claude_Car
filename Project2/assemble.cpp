@@ -28,6 +28,20 @@ constexpr int DELAY_RUN_MS = 2000;        // RUN/Test 완료 후 딜레이
 
 void delay(int ms);
 
+// QuestionType 상의 첫 단계/마지막 단계를 이름으로 드러내기 위한 상수.
+// "이전으로 돌아가기"/"처음으로 돌아가기" 판단이 QuestionType 선언 순서에
+// 암묵적으로 의존하지 않도록 한다.
+constexpr QuestionType FIRST_STEP = CarType_Q;
+constexpr QuestionType LAST_STEP = Run_Test;
+
+// step의 바로 이전 단계를 반환한다. FIRST_STEP에서는 호출하지 않는다는 전제.
+QuestionType previousStep(QuestionType step);
+
+QuestionType previousStep(QuestionType step)
+{
+    return static_cast<QuestionType>(step - 1);
+}
+
 void delay(int ms)
 {
     volatile int sum = 0;
@@ -213,16 +227,16 @@ int main()
         }
 
         // 처음으로 돌아가기
-        if (answer == 0 && step == Run_Test)
+        if (answer == 0 && step == LAST_STEP)
         {
-            step = CarType_Q;
+            step = FIRST_STEP;
             continue;
         }
 
         // 이전으로 돌아가기
-        if (answer == 0 && step >= 1)
+        if (answer == 0 && step != FIRST_STEP)
         {
-            step = static_cast<QuestionType>(step - 1);
+            step = previousStep(step);
             continue;
         }
 

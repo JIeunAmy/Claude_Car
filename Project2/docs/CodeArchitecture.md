@@ -23,8 +23,10 @@ both the Debug (test) and Release (CLI) `main()` in `assemble.cpp` can use it vi
 
 The program is a single state machine driven by an `enum QuestionType` (`CarType_Q → Engine_Q → brakeSystem_Q →
 SteeringSystem_Q → Run_Test`) and a `QuestionType step` variable in `main`'s loop (previously typed as plain
-`int`; now type-safe, with `step = static_cast<QuestionType>(step - 1)` used for the "go back one step" case since
-`QuestionType` is an unscoped enum and arithmetic on it yields an `int`):
+`int`; now type-safe). Two `constexpr QuestionType` constants, `FIRST_STEP` (= `CarType_Q`) and `LAST_STEP`
+(= `Run_Test`), name the boundary steps explicitly instead of relying on the enum's declaration order via magic
+comparisons like `step >= 1`; a `previousStep(QuestionType step)` helper (`static_cast<QuestionType>(step - 1)`,
+since `QuestionType` is an unscoped enum and arithmetic on it yields an `int`) computes the "go back one step" case:
 
 - Each step's prompt/menu text (in Korean) is looked up from a `kPrompts[]` table indexed by `QuestionType`
   instead of an if-else chain: each entry is a `PromptTable { const char* const* lines; size_t count; }` pointing
@@ -42,8 +44,8 @@ SteeringSystem_Q → Run_Test`) and a `QuestionType step` variable in `main`'s l
   same position as the enum value. (Note: the `Engine_Q` entry's message text says "1 ~ 4" but its actual range is
   `0`–`4`; this is a preexisting message/range mismatch preserved as-is from before this refactor.)
 - Validated answers are stored into a global `int stack[10]` array indexed by the `QuestionType` enum value.
-- Answering `0` navigates back a step (or restarts from `Run_Test` back to `CarType_Q`); typing `exit` quits the
-  loop entirely.
+- Answering `0` navigates back a step via `previousStep(step)` (or, when `step == LAST_STEP`, restarts from
+  `Run_Test` back to `FIRST_STEP`/`CarType_Q`); typing `exit` quits the loop entirely.
 - The four steps `CarType_Q → Engine_Q → brakeSystem_Q → SteeringSystem_Q` all follow the same pattern (call the
   step's `select*` function with `answer`, `delay(800)`, advance `step`), so instead of an if-else chain they are
   driven by a `kTransitions[]` table indexed by `QuestionType`: each entry is a `TransitionRule { SelectFn select;
