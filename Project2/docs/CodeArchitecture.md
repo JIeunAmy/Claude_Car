@@ -24,8 +24,14 @@ both the Debug (test) and Release (CLI) `main()` in `assemble.cpp` can use it vi
 The program is a single state machine driven by an `enum QuestionType` (`CarType_Q → Engine_Q → brakeSystem_Q →
 SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
 
-- Each step prints a prompt (in Korean) and reads a line via `fgets`, strips the newline, and parses it as an
-  integer with `strtol`.
+- Each step's prompt/menu text (in Korean) is looked up from a `kPrompts[]` table indexed by `QuestionType`
+  instead of an if-else chain: each entry is a `PromptTable { const char* const* lines; size_t count; }` pointing
+  at a per-step array of string literals (`kCarTypePrompt`, `kEnginePrompt`, `kBrakeSystemPrompt`,
+  `kSteeringSystemPrompt`, `kRunTestPrompt`), built via the `PROMPT_TABLE_ENTRY` helper macro. The `CarType_Q`
+  entry's array also holds the ASCII-art car drawing as its first lines, so printing a step is a single loop
+  (`for line in kPrompts[step].lines: printf("%s", line)`) with no per-step branching. Adding a new `QuestionType`
+  only requires adding a new prompt array and a new `kPrompts[]` entry in the same position as the enum value.
+- The loop then reads a line via `fgets`, strips the newline, and parses it as an integer with `strtol`.
 - Answers are validated per-step (valid ranges differ per question) and stored into a global `int stack[10]`
   array indexed by the `QuestionType` enum value.
 - Answering `0` navigates back a step (or restarts from `Run_Test` back to `CarType_Q`); typing `exit` quits the

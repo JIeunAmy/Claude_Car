@@ -35,6 +35,74 @@ void delay(int ms)
     }
 }
 
+// step(QuestionType)별로 출력할 프롬프트/메뉴 문구 테이블.
+// 배열의 인덱스는 QuestionType 값(CarType_Q, Engine_Q, brakeSystem_Q,
+// SteeringSystem_Q, Run_Test)과 반드시 순서가 일치해야 한다.
+
+static const char* const kCarTypePrompt[] = {
+    "        ______________\n",
+    "       /|            | \n",
+    "  ____/_|_____________|____\n",
+    " |                      O  |\n",
+    " '-(@)----------------(@)--'\n",
+    "===============================\n",
+    "어떤 차량 타입을 선택할까요?\n",
+    "1. Sedan\n",
+    "2. SUV\n",
+    "3. Truck\n",
+};
+
+static const char* const kEnginePrompt[] = {
+    "어떤 엔진을 탑재할까요?\n",
+    "0. 뒤로가기\n",
+    "1. GM\n",
+    "2. TOYOTA\n",
+    "3. WIA\n",
+    "4. 고장난 엔진\n",
+};
+
+static const char* const kBrakeSystemPrompt[] = {
+    "어떤 제동장치를 선택할까요?\n",
+    "0. 뒤로가기\n",
+    "1. MANDO\n",
+    "2. CONTINENTAL\n",
+    "3. BOSCH\n",
+};
+
+static const char* const kSteeringSystemPrompt[] = {
+    "어떤 조향장치를 선택할까요?\n",
+    "0. 뒤로가기\n",
+    "1. BOSCH\n",
+    "2. MOBIS\n",
+};
+
+static const char* const kRunTestPrompt[] = {
+    "멋진 차량이 완성되었습니다.\n",
+    "어떤 동작을 할까요?\n",
+    "0. 처음 화면으로 돌아가기\n",
+    "1. RUN\n",
+    "2. Test\n",
+};
+
+struct PromptTable
+{
+    const char* const* lines;
+    size_t count;
+};
+
+#define PROMPT_TABLE_ENTRY(arr) { arr, sizeof(arr) / sizeof(arr[0]) }
+
+// QuestionType(CarType_Q = 0, Engine_Q, brakeSystem_Q, SteeringSystem_Q, Run_Test) 순서와 동일해야 한다.
+static const PromptTable kPrompts[] = {
+    PROMPT_TABLE_ENTRY(kCarTypePrompt),
+    PROMPT_TABLE_ENTRY(kEnginePrompt),
+    PROMPT_TABLE_ENTRY(kBrakeSystemPrompt),
+    PROMPT_TABLE_ENTRY(kSteeringSystemPrompt),
+    PROMPT_TABLE_ENTRY(kRunTestPrompt),
+};
+
+#undef PROMPT_TABLE_ENTRY
+
 int main()
 {
     char buf[100];
@@ -43,56 +111,11 @@ int main()
     while (1)
     {
 
-        if (step == CarType_Q)
+        printf(CLEAR_SCREEN);
+        const PromptTable& prompt = kPrompts[step];
+        for (size_t i = 0; i < prompt.count; i++)
         {
-            printf(CLEAR_SCREEN);
-
-            printf("        ______________\n");
-            printf("       /|            | \n");
-            printf("  ____/_|_____________|____\n");
-            printf(" |                      O  |\n");
-            printf(" '-(@)----------------(@)--'\n");
-            printf("===============================\n");
-            printf("어떤 차량 타입을 선택할까요?\n");
-            printf("1. Sedan\n");
-            printf("2. SUV\n");
-            printf("3. Truck\n");
-        }
-        else if (step == Engine_Q)
-        {
-            printf(CLEAR_SCREEN);
-            printf("어떤 엔진을 탑재할까요?\n");
-            printf("0. 뒤로가기\n");
-            printf("1. GM\n");
-            printf("2. TOYOTA\n");
-            printf("3. WIA\n");
-            printf("4. 고장난 엔진\n");
-        }
-        else if (step == brakeSystem_Q)
-        {
-            printf(CLEAR_SCREEN);
-            printf("어떤 제동장치를 선택할까요?\n");
-            printf("0. 뒤로가기\n");
-            printf("1. MANDO\n");
-            printf("2. CONTINENTAL\n");
-            printf("3. BOSCH\n");
-        }
-        else if (step == SteeringSystem_Q)
-        {
-            printf(CLEAR_SCREEN);
-            printf("어떤 조향장치를 선택할까요?\n");
-            printf("0. 뒤로가기\n");
-            printf("1. BOSCH\n");
-            printf("2. MOBIS\n");
-        }
-        else if (step == Run_Test)
-        {
-            printf(CLEAR_SCREEN);
-            printf("멋진 차량이 완성되었습니다.\n");
-            printf("어떤 동작을 할까요?\n");
-            printf("0. 처음 화면으로 돌아가기\n");
-            printf("1. RUN\n");
-            printf("2. Test\n");
+            printf("%s", prompt.lines[i]);
         }
         printf("===============================\n");
 
