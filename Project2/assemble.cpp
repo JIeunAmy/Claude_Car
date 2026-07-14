@@ -122,6 +122,27 @@ static const ValidationRule kValidationRules[] = {
     { 0, 2, "ERROR :: Run 또는 Test 중 하나를 선택 필요\n" },
 };
 
+// CarType_Q ~ SteeringSystem_Q 4단계는 "select 함수(answer) 호출 → delay(800) →
+// 다음 step으로 전이" 패턴이 동일하므로, (select 함수 포인터, 다음 step) 매핑
+// 테이블로 표현한다. 배열 인덱스는 QuestionType 값(CarType_Q, Engine_Q,
+// brakeSystem_Q, SteeringSystem_Q)과 반드시 순서가 일치해야 한다. Run_Test는
+// RUN/Test에 따라 분기하는 특수 케이스라 이 테이블에 포함하지 않는다.
+typedef void (*SelectFn)(int);
+
+struct TransitionRule
+{
+    SelectFn select;
+    int nextStep;
+};
+
+// QuestionType(CarType_Q = 0, Engine_Q, brakeSystem_Q, SteeringSystem_Q) 순서와 동일해야 한다.
+static const TransitionRule kTransitions[] = {
+    { selectCarType, Engine_Q },
+    { selectEngine, brakeSystem_Q },
+    { selectbrakeSystem, SteeringSystem_Q },
+    { selectSteeringSystem, Run_Test },
+};
+
 // 현재 step에 해당하는 검증 규칙으로 answer의 범위를 확인한다.
 // 범위를 벗어나면 에러 메시지를 출력하고 delay 후 true(재입력 필요)를 반환한다.
 bool validateAnswer(int step, int answer)
@@ -197,29 +218,12 @@ int main()
             continue;
         }
 
-        if (step == CarType_Q)
+        if (step >= CarType_Q && step <= SteeringSystem_Q)
         {
-            selectCarType(answer);
+            const TransitionRule& rule = kTransitions[step];
+            rule.select(answer);
             delay(800);
-            step = Engine_Q;
-        }
-        else if (step == Engine_Q)
-        {
-            selectEngine(answer);
-            delay(800);
-            step = brakeSystem_Q;
-        }
-        else if (step == brakeSystem_Q)
-        {
-            selectbrakeSystem(answer);
-            delay(800);
-            step = SteeringSystem_Q;
-        }
-        else if (step == SteeringSystem_Q)
-        {
-            selectSteeringSystem(answer);
-            delay(800);
-            step = Run_Test;
+            step = rule.nextStep;
         }
         else if (step == Run_Test && answer == 1)
         {

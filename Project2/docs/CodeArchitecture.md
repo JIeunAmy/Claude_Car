@@ -42,8 +42,18 @@ SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
 - Validated answers are stored into a global `int stack[10]` array indexed by the `QuestionType` enum value.
 - Answering `0` navigates back a step (or restarts from `Run_Test` back to `CarType_Q`); typing `exit` quits the
   loop entirely.
-- Once all four choices are made, `Run_Test` offers `RUN` (calls `runProducedCar()`) or `Test` (calls
-  `testProducedCar()`).
+- The four steps `CarType_Q → Engine_Q → brakeSystem_Q → SteeringSystem_Q` all follow the same pattern (call the
+  step's `select*` function with `answer`, `delay(800)`, advance `step`), so instead of an if-else chain they are
+  driven by a `kTransitions[]` table indexed by `QuestionType`: each entry is a `TransitionRule { SelectFn select;
+  int nextStep; }` (`SelectFn` = `void(*)(int)`) pointing at `selectCarType`/`selectEngine`/`selectbrakeSystem`/
+  `selectSteeringSystem` and the next step. The single `if (step >= CarType_Q && step <= SteeringSystem_Q)` branch
+  looks up `kTransitions[step]`, calls `rule.select(answer)`, delays, and sets `step = rule.nextStep`. Adding a new
+  `QuestionType` in this range only requires adding a new `kTransitions[]` entry in the same position as the enum
+  value.
+- `Run_Test` is handled as a separate special case outside the transition table (its behavior branches on `answer`
+  itself — `RUN` calls `runProducedCar()`, `Test` calls `testProducedCar()` — rather than always calling one
+  function and moving to a fixed next step), so it remains its own `else if (step == Run_Test && answer == ...)`
+  branches.
 
 ### Compatibility rules (business logic)
 
