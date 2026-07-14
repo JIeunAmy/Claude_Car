@@ -1,0 +1,26 @@
+# Visual Studio
+.vs/
+*.user
+
+# Build outputs
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.log
+*.tlog/
+*.idb
+*.recipe
+
+# NuGet restored packages
+packages/
+
+# Unrelated nested repo
+Claude_Car/
+
+# Local Claude Code settings
+.claude/settings.local.json
