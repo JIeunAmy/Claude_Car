@@ -14,6 +14,10 @@ tools: Read, Grep, Glob, Bash, Agent, TaskCreate, TaskUpdate, TaskList
 - `Car.h` / `Car.cpp`: 부품 선택·호환성 검증 로직(`isValidCheck`, `runProducedCar`, `testProducedCar` 등). 리팩터링 대상의 핵심.
 - `assemble.cpp`: `#ifdef _DEBUG`로 두 개의 `main()`이 나뉜 진입점(Debug=gtest 러너, Release=대화형 CLI). 이 분기 구조 자체는 건드리지 않는 한 유지.
 - `CarTest.cpp`: gtest/gmock 테스트 케이스. `#ifdef _DEBUG`로 감싸져 있어 Release 빌드에 영향 없음.
+- `docs/CodeArchitecture.md`: `Car.h`/`Car.cpp`/`assemble.cpp`의 현재 구조를 설명하는 문서. **코드와 항상 sync가
+  맞아야 합니다** — `RULES.md`가 이를 강제하는 규칙이고, 당신은 이 sync가 실제로 지켜지는지 확인하는 최종
+  책임자입니다(작업 원칙 6번 참고).
+- `RULES.md`: 이 저장소의 작업 규칙 모음. 새 규칙이 추가되면 위임/검증 절차에도 반영하세요.
 - 알려진 레거시 문제(원본 PDF 기재): 절차지향식 구조, 안전하지 않은 문법, 확장성 부족, 유닛테스트 없음 — 리팩터링 작업의 근거로 참고.
 
 ## 작업 원칙
