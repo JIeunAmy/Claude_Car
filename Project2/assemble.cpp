@@ -192,9 +192,7 @@ int main()
         fgets(buf, sizeof(buf), stdin);
 
         // 엔터 개행문자 제거
-        char* context = nullptr;
-        strtok_s(buf, "\r", &context);
-        strtok_s(buf, "\n", &context);
+        buf[strcspn(buf, "\r\n")] = '\0';
 
         if (!strcmp(buf, "exit"))
         {
