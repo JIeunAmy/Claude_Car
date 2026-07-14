@@ -1,0 +1,48 @@
+# Code Architecture
+
+> Kept in sync with the actual code by [[RULES.md]] — whenever a refactor changes `Car.h`/`Car.cpp`/`assemble.cpp`,
+> this document must be updated in the same change so it never drifts from reality.
+
+## Architecture: dual entry point via `_DEBUG`, logic split into `Car.h`/`Car.cpp`
+
+`assemble.cpp` contains **two entirely separate `main()` implementations** selected at compile time by `#ifdef _DEBUG`:
+
+- **Debug build** (`_DEBUG` defined): compiles a GoogleMock/GoogleTest runner (`testing::InitGoogleMock()` +
+  `RUN_ALL_TESTS()`). The test cases live in `CarTest.cpp` (also `#ifdef _DEBUG`-guarded).
+- **Release build** (`_DEBUG` not defined): compiles the actual interactive car-assembly CLI program.
+
+Because of this split, **the interactive program only runs in Release builds**; the Debug build runs the gtest
+suite instead and never shows the CLI menu.
+
+The car-assembly business logic (`selectCarType`, `selectEngine`, `selectbrakeSystem`, `selectSteeringSystem`,
+`isValidCheck`, `runProducedCar`, `testProducedCar`, plus the `QuestionType`/`CarType`/`Engine`/`brakeSystem`/
+`SteeringSystem` enums and the global `int stack[10]`) lives in `Car.h`/`Car.cpp`, compiled unconditionally so
+both the Debug (test) and Release (CLI) `main()` in `assemble.cpp` can use it via `#include "Car.h"`.
+
+### CLI program structure (Release path)
+
+The program is a single state machine driven by an `enum QuestionType` (`CarType_Q → Engine_Q → brakeSystem_Q →
+SteeringSystem_Q → Run_Test`) and a `step` variable in `main`'s loop:
+
+- Each step prints a prompt (in Korean) and reads a line via `fgets`, strips the newline, and parses it as an
+  integer with `strtol`.
+- Answers are validated per-step (valid ranges differ per question) and stored into a global `int stack[10]`
+  array indexed by the `QuestionType` enum value.
+- Answering `0` navigates back a step (or restarts from `Run_Test` back to `CarType_Q`); typing `exit` quits the
+  loop entirely.
+- Once all four choices are made, `Run_Test` offers `RUN` (calls `runProducedCar()`) or `Test` (calls
+  `testProducedCar()`).
+
+### Compatibility rules (business logic)
+
+Both `isValidCheck()`/`runProducedCar()` and `testProducedCar()` independently re-implement the same set of
+incompatible part combinations (duplicated logic — if you change one, check the other):
+
+- Sedan + Continental brakes → invalid
+- SUV + Toyota engine → invalid
+- Truck + WIA engine → invalid
+- Truck + Mando brakes → invalid
+- Bosch brakes + non-Bosch steering → invalid
+
+`runProducedCar()` additionally treats engine choice `4` ("고장난 엔진" / broken engine) as a special case that
+prevents the car from moving even when the combination is otherwise "valid".
