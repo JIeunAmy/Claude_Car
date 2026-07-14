@@ -18,6 +18,14 @@ int main()
 
 #define CLEAR_SCREEN "\033[H\033[2J"
 
+// 입력 버퍼 크기
+constexpr int INPUT_BUF_SIZE = 100;
+
+// 각 상황별 딜레이 지속시간(ms)
+constexpr int DELAY_SHORT_MS = 800;       // 검증 실패/에러 및 각 select 단계 전이 후 딜레이
+constexpr int DELAY_TEST_START_MS = 1500; // Test 시작 전 딜레이
+constexpr int DELAY_RUN_MS = 2000;        // RUN/Test 완료 후 딜레이
+
 void delay(int ms);
 
 void delay(int ms)
@@ -151,7 +159,7 @@ bool validateAnswer(int step, int answer)
     if (!(answer >= rule.min && answer <= rule.max))
     {
         printf("%s", rule.errorMessage);
-        delay(800);
+        delay(DELAY_SHORT_MS);
         return true;
     }
     return false;
@@ -159,7 +167,7 @@ bool validateAnswer(int step, int answer)
 
 int main()
 {
-    char buf[100];
+    char buf[INPUT_BUF_SIZE];
     int step = CarType_Q;
 
     while (1)
@@ -195,7 +203,7 @@ int main()
         if (*checkNumber != '\0')
         {
             printf("ERROR :: 숫자만 입력 가능\n");
-            delay(800);
+            delay(DELAY_SHORT_MS);
             continue;
         }
 
@@ -222,20 +230,20 @@ int main()
         {
             const TransitionRule& rule = kTransitions[step];
             rule.select(answer);
-            delay(800);
+            delay(DELAY_SHORT_MS);
             step = rule.nextStep;
         }
         else if (step == Run_Test && answer == 1)
         {
             runProducedCar();
-            delay(2000);
+            delay(DELAY_RUN_MS);
         }
         else if (step == Run_Test && answer == 2)
         {
             printf("Test...\n");
-            delay(1500);
+            delay(DELAY_TEST_START_MS);
             testProducedCar();
-            delay(2000);
+            delay(DELAY_RUN_MS);
         }
     }
 }
